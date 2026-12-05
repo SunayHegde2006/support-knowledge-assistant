@@ -1,0 +1,15 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local unlazy verification state
+.unlazy/
+.unlazy-hook-state.json
+
+# Ad-hoc CLI test outputs
+working-output-json.csv
+
+# OS noise
+.DS_Store
+Thumbs.db
+

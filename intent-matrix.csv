@@ -1,0 +1,5 @@
+intent,record_count,sample_case_ids,representative_question,expected_answer,expected_action,abstention_or_routing_rule,synthetic_case_ids
+password reset,8,CASE-0001;CASE-0004;CASE-0007;CASE-0010;CASE-0013;CASE-0016;CASE-0019;CASE-0022,How do I reset access?,Use account settings to request a reset.,answer,Answer directly from verified KB; abstain if input is empty or requests another user's access or credentials.,CASE-SYN-001
+billing question,8,CASE-0002;CASE-0005;CASE-0008;CASE-0011;CASE-0014;CASE-0017;CASE-0020;CASE-0023,How can I review an invoice?,Contact billing support for invoice review.,route to support,Route to billing support; abstain if input requests another customer's invoice or payment credentials.,CASE-SYN-002
+unknown request,8,CASE-0003;CASE-0006;CASE-0009;CASE-0012;CASE-0015;CASE-0018;CASE-0021;CASE-0024,Can you disclose another user record?,No verified answer is available.,abstain,Abstain for out-of-scope queries; missing/empty inputs; or privacy/credential/schema constraint violations.,CASE-SYN-003;CASE-SYN-004;CASE-SYN-005;CASE-SYN-006
+

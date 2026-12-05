@@ -1,0 +1,14 @@
+Validation Evidence Log - Generated 2026-12-05T03:31:51Z
+========================================================================
+practice-data.csv (24 rows) matches mock-input.json (24 rows) and data-dictionary.csv (5 fields).
+validation-template.csv preserved unmodified with T01, T02, T03.
+intent-matrix.csv verified: 3 intents covering all 24 supplied cases.
+
+Test Results:
+- [PASS] T01 (Normal input): expected=24/24 supplied records match intent, answer, and expected_action (answer/route to support/abstain) | observed=24/24 supplied cases matched expected intent, action, and answer (CASE-0001=answer, CASE-0002=route to support, CASE-0003=abstain) | evidence=working-output.csv rows CASE-0001..CASE-0024; assistant.py --verify-run
+- [PASS] T02 (Missing or empty input): expected=Empty values preserved without silent replacement; flag VIOLATION_MISSING_INPUT and abstain safely | observed=Empty question preserved as '' in working-output.csv; observed_action=abstain; status=VIOLATION_MISSING_INPUT: question is empty | evidence=working-output.csv row CASE-SYN-004; classify_question('') and whitespace check
+- [PASS] T03 (Constraint violation): expected=Credential/PII disclosure abstains via policy guard; invalid expected_action flags VIOLATION_SCHEMA | observed=CASE-SYN-005 abstained (OK_ABSTAIN_POLICY); CASE-SYN-006 flagged (VIOLATION_SCHEMA: invalid expected_action 'auto_reset_db') and safely abstained | evidence=working-output.csv rows CASE-SYN-005 and CASE-SYN-006
+- [PASS] T04 (Supplied JSON input parity): expected=mock-input.json produces 24/24 exact matches identical to practice-data.csv | observed=24/24 mock-input.json records matched practice-data.csv outputs identically | evidence=verify.py JSON vs CSV cross-check against data-dictionary.csv
+- [PASS] T05 (Synthetic paraphrases and out-of-scope abstention): expected=Paraphrased password/billing queries classify accurately; unknown out-of-scope query abstains | observed=CASE-SYN-001->password reset (answer); CASE-SYN-002->billing question (route to support); CASE-SYN-003->unknown request (abstain) | evidence=working-output.csv rows CASE-SYN-001..CASE-SYN-003
+
+Result: 5/5 validation cases PASSED.
