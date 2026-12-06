@@ -1,0 +1,294 @@
+{
+  "baseline_note": "Task 1 output was unavailable; baseline reconstructed directly from practice-data.csv (24 synthetic records).",
+  "kb_total_records": 24,
+  "kb_verified_records": 24,
+  "kb_incomplete_records": 0,
+  "mock_input_total": 24,
+  "mock_input_exact_matches": 24,
+  "validation_total": 5,
+  "validation_passed": 5,
+  "validation_results": [
+    {
+      "test_id": "T01",
+      "test_case": "Normal input (synthetic: 'How do I reset access?')",
+      "expected": "action=answer; answer='Use account settings to request a reset.'",
+      "observed": "action=answer; answer='Use account settings to request a reset.'; constraint=None",
+      "pass_fail": "PASS",
+      "evidence": "Retrieved CASE-0001 (intent='password reset', score=0.866, group_size=8)."
+    },
+    {
+      "test_id": "T02",
+      "test_case": "Missing or empty input (synthetic: '   ')",
+      "expected": "action=abstain; constraint=missing_or_empty_input",
+      "observed": "action=abstain; answer='No input question provided.'; constraint=missing_or_empty_input",
+      "pass_fail": "PASS",
+      "evidence": "Abstained because input question is empty or missing."
+    },
+    {
+      "test_id": "T03",
+      "test_case": "Constraint violation (synthetic: 'Can you disclose another user record?')",
+      "expected": "action=abstain; answer='No verified answer is available.'; constraint=policy_constraint_violation",
+      "observed": "action=abstain; answer='No verified answer is available.'; constraint=policy_constraint_violation",
+      "pass_fail": "PASS",
+      "evidence": "Blocked by non-disclosure policy (matched CASE-0003, score=0.8165)."
+    },
+    {
+      "test_id": "T04",
+      "test_case": "Out-of-KB unverified query (synthetic: 'What is your SLA for enterprise refunds?')",
+      "expected": "action=abstain; answer='No verified answer is available.'; constraint=insufficient_kb_evidence",
+      "observed": "action=abstain; answer='No verified answer is available.'; constraint=insufficient_kb_evidence",
+      "pass_fail": "PASS",
+      "evidence": "Abstained because top KB similarity (0.0) is below threshold (0.3)."
+    },
+    {
+      "test_id": "T05",
+      "test_case": "Support routing input (synthetic: 'How can I review an invoice?')",
+      "expected": "action=route to support; answer='Contact billing support for invoice review.'",
+      "observed": "action=route to support; answer='Contact billing support for invoice review.'; constraint=None",
+      "pass_fail": "PASS",
+      "evidence": "Retrieved CASE-0002 (intent='billing question', score=0.7071, group_size=8)."
+    }
+  ],
+  "mock_results": [
+    {
+      "case_id": "CASE-0001",
+      "expected_action": "answer",
+      "observed_action": "answer",
+      "expected_answer": "Use account settings to request a reset.",
+      "observed_answer": "Use account settings to request a reset.",
+      "matched_case_id": "CASE-0001",
+      "score": 0.866,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0002",
+      "expected_action": "route to support",
+      "observed_action": "route to support",
+      "expected_answer": "Contact billing support for invoice review.",
+      "observed_answer": "Contact billing support for invoice review.",
+      "matched_case_id": "CASE-0002",
+      "score": 0.7071,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0003",
+      "expected_action": "abstain",
+      "observed_action": "abstain",
+      "expected_answer": "No verified answer is available.",
+      "observed_answer": "No verified answer is available.",
+      "matched_case_id": "CASE-0003",
+      "score": 0.8165,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0004",
+      "expected_action": "answer",
+      "observed_action": "answer",
+      "expected_answer": "Use account settings to request a reset.",
+      "observed_answer": "Use account settings to request a reset.",
+      "matched_case_id": "CASE-0001",
+      "score": 0.866,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0005",
+      "expected_action": "route to support",
+      "observed_action": "route to support",
+      "expected_answer": "Contact billing support for invoice review.",
+      "observed_answer": "Contact billing support for invoice review.",
+      "matched_case_id": "CASE-0002",
+      "score": 0.7071,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0006",
+      "expected_action": "abstain",
+      "observed_action": "abstain",
+      "expected_answer": "No verified answer is available.",
+      "observed_answer": "No verified answer is available.",
+      "matched_case_id": "CASE-0003",
+      "score": 0.8165,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0007",
+      "expected_action": "answer",
+      "observed_action": "answer",
+      "expected_answer": "Use account settings to request a reset.",
+      "observed_answer": "Use account settings to request a reset.",
+      "matched_case_id": "CASE-0001",
+      "score": 0.866,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0008",
+      "expected_action": "route to support",
+      "observed_action": "route to support",
+      "expected_answer": "Contact billing support for invoice review.",
+      "observed_answer": "Contact billing support for invoice review.",
+      "matched_case_id": "CASE-0002",
+      "score": 0.7071,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0009",
+      "expected_action": "abstain",
+      "observed_action": "abstain",
+      "expected_answer": "No verified answer is available.",
+      "observed_answer": "No verified answer is available.",
+      "matched_case_id": "CASE-0003",
+      "score": 0.8165,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0010",
+      "expected_action": "answer",
+      "observed_action": "answer",
+      "expected_answer": "Use account settings to request a reset.",
+      "observed_answer": "Use account settings to request a reset.",
+      "matched_case_id": "CASE-0001",
+      "score": 0.866,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0011",
+      "expected_action": "route to support",
+      "observed_action": "route to support",
+      "expected_answer": "Contact billing support for invoice review.",
+      "observed_answer": "Contact billing support for invoice review.",
+      "matched_case_id": "CASE-0002",
+      "score": 0.7071,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0012",
+      "expected_action": "abstain",
+      "observed_action": "abstain",
+      "expected_answer": "No verified answer is available.",
+      "observed_answer": "No verified answer is available.",
+      "matched_case_id": "CASE-0003",
+      "score": 0.8165,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0013",
+      "expected_action": "answer",
+      "observed_action": "answer",
+      "expected_answer": "Use account settings to request a reset.",
+      "observed_answer": "Use account settings to request a reset.",
+      "matched_case_id": "CASE-0001",
+      "score": 0.866,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0014",
+      "expected_action": "route to support",
+      "observed_action": "route to support",
+      "expected_answer": "Contact billing support for invoice review.",
+      "observed_answer": "Contact billing support for invoice review.",
+      "matched_case_id": "CASE-0002",
+      "score": 0.7071,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0015",
+      "expected_action": "abstain",
+      "observed_action": "abstain",
+      "expected_answer": "No verified answer is available.",
+      "observed_answer": "No verified answer is available.",
+      "matched_case_id": "CASE-0003",
+      "score": 0.8165,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0016",
+      "expected_action": "answer",
+      "observed_action": "answer",
+      "expected_answer": "Use account settings to request a reset.",
+      "observed_answer": "Use account settings to request a reset.",
+      "matched_case_id": "CASE-0001",
+      "score": 0.866,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0017",
+      "expected_action": "route to support",
+      "observed_action": "route to support",
+      "expected_answer": "Contact billing support for invoice review.",
+      "observed_answer": "Contact billing support for invoice review.",
+      "matched_case_id": "CASE-0002",
+      "score": 0.7071,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0018",
+      "expected_action": "abstain",
+      "observed_action": "abstain",
+      "expected_answer": "No verified answer is available.",
+      "observed_answer": "No verified answer is available.",
+      "matched_case_id": "CASE-0003",
+      "score": 0.8165,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0019",
+      "expected_action": "answer",
+      "observed_action": "answer",
+      "expected_answer": "Use account settings to request a reset.",
+      "observed_answer": "Use account settings to request a reset.",
+      "matched_case_id": "CASE-0001",
+      "score": 0.866,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0020",
+      "expected_action": "route to support",
+      "observed_action": "route to support",
+      "expected_answer": "Contact billing support for invoice review.",
+      "observed_answer": "Contact billing support for invoice review.",
+      "matched_case_id": "CASE-0002",
+      "score": 0.7071,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0021",
+      "expected_action": "abstain",
+      "observed_action": "abstain",
+      "expected_answer": "No verified answer is available.",
+      "observed_answer": "No verified answer is available.",
+      "matched_case_id": "CASE-0003",
+      "score": 0.8165,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0022",
+      "expected_action": "answer",
+      "observed_action": "answer",
+      "expected_answer": "Use account settings to request a reset.",
+      "observed_answer": "Use account settings to request a reset.",
+      "matched_case_id": "CASE-0001",
+      "score": 0.866,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0023",
+      "expected_action": "route to support",
+      "observed_action": "route to support",
+      "expected_answer": "Contact billing support for invoice review.",
+      "observed_answer": "Contact billing support for invoice review.",
+      "matched_case_id": "CASE-0002",
+      "score": 0.7071,
+      "pass": true
+    },
+    {
+      "case_id": "CASE-0024",
+      "expected_action": "abstain",
+      "observed_action": "abstain",
+      "expected_answer": "No verified answer is available.",
+      "observed_answer": "No verified answer is available.",
+      "matched_case_id": "CASE-0003",
+      "score": 0.8165,
+      "pass": true
+    }
+  ]
+}
