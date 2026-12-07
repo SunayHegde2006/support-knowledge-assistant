@@ -1,8 +1,9 @@
 """Grounded support knowledge assistant simulation and response evaluator.
 
 Uses only the reconstructed baseline knowledge base (derived from
-practice-data.csv) and synthetic/supplied inputs. Never makes network calls
-or silently replaces missing input fields.
+practice-data.csv with curated synthetic keywords/guardrails) and
+synthetic/supplied inputs. Never makes network calls or silently replaces
+missing input fields.
 """
 
 from __future__ import annotations
@@ -39,9 +40,11 @@ STOPWORDS = {
     "or", "the", "to", "what", "when", "where", "who", "with", "you", "your",
 }
 
+NEGATION_WORDS = {"no", "not", "never", "cannot", "cant", "dont", "doesnt", "wont"}
+
 
 class InputValidationError(ValueError):
-    """Raised when input CSV data fails schema or constraint checks."""
+    """Raised when input CSV, KB, or dictionary data fails validation."""
 
     def __init__(self, test_code: str, message: str) -> None:
         super().__init__(message)
@@ -56,21 +59,60 @@ class Prediction:
     grounding_source: str
 
 
+def _normalize_text(text: str) -> str:
+    """Normalize hyphens, apostrophes, and whitespace for matching."""
+    cleaned = text.lower().replace("-", " ").replace("_", " ")
+    cleaned = re.sub(r"['\u2019]s\b", "", cleaned)
+    cleaned = re.sub(r"['\u2019]", "", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
 def tokenize(text: str) -> list[str]:
     """Return normalized lowercase alphanumeric tokens without stopwords."""
-    raw = re.findall(r"[a-z0-9]+", text.lower())
+    raw = re.findall(r"[a-z0-9]+", _normalize_text(text))
     return [tok for tok in raw if tok not in STOPWORDS]
 
 
 def load_kb(kb_path: Path) -> dict:
-    """Load and validate the baseline knowledge base JSON."""
+    """Load and strictly validate the baseline knowledge base JSON."""
     if not kb_path.exists():
         raise InputValidationError("MISSING_KB", f"Knowledge base not found: {kb_path}")
     kb = json.loads(kb_path.read_text(encoding="utf-8"))
     for key in ("entries", "abstention_response", "allowed_actions"):
         if key not in kb:
             raise InputValidationError("INVALID_KB", f"Missing KB key: {key}")
+    if not isinstance(kb["abstention_response"], str) or not kb["abstention_response"].strip():
+        raise InputValidationError("INVALID_KB", "KB abstention_response must be non-empty")
+    allowed = set(kb["allowed_actions"])
+    if not allowed or not kb["entries"]:
+        raise InputValidationError("INVALID_KB", "KB allowed_actions and entries must be non-empty")
+
+    for entry in kb["entries"]:
+        for req in ("kb_id", "intent", "reference_answer", "expected_action"):
+            val = entry.get(req)
+            if not isinstance(val, str) or not val.strip():
+                raise InputValidationError("INVALID_KB", f"KB entry missing '{req}'")
+        if entry["expected_action"] not in allowed:
+            raise InputValidationError(
+                "INVALID_KB",
+                f"KB entry {entry['kb_id']} has disallowed action '{entry['expected_action']}'",
+            )
     return kb
+
+
+def verify_data_dictionary(dict_path: Path) -> list[str]:
+    """Verify data-dictionary.csv defines the exact REQUIRED_FIELDS."""
+    if not dict_path.exists():
+        raise InputValidationError("MISSING_DICTIONARY", f"Missing data dictionary: {dict_path}")
+    with dict_path.open("r", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    fields = [r.get("field", "").strip() for r in rows]
+    if fields != REQUIRED_FIELDS:
+        raise InputValidationError(
+            "DICTIONARY_MISMATCH",
+            f"{dict_path}: expected fields {REQUIRED_FIELDS}, got {fields}",
+        )
+    return fields
 
 
 def load_and_validate_csv(csv_path: Path, allowed_actions: set[str]) -> list[dict[str, str]]:
@@ -95,7 +137,6 @@ def load_and_validate_csv(csv_path: Path, allowed_actions: set[str]) -> list[dic
 
     seen_ids: set[str] = set()
     for idx, row in enumerate(rows, start=2):
-        # Reject extra unparsed columns (DictReader puts them under None key).
         if None in row:
             raise InputValidationError(
                 "MALFORMED_ROW",
@@ -127,10 +168,14 @@ def load_and_validate_csv(csv_path: Path, allowed_actions: set[str]) -> list[dic
     return [{k: v.strip() for k, v in row.items()} for row in rows]
 
 
-def _matches_phrase(text_lower: str, phrase: str) -> bool:
-    """Check whole-word or whole-phrase match in normalized lowercase text."""
-    pattern = r"\b" + re.escape(phrase.lower()) + r"\b"
-    return re.search(pattern, text_lower) is not None
+def _matches_phrase(norm_text: str, phrase: str) -> bool:
+    """Check normalized phrase match allowing simple English plural/verb inflections."""
+    norm_phrase = _normalize_text(phrase)
+    if " " in norm_phrase:
+        pattern = r"\b" + re.escape(norm_phrase) + r"(?:s|es)?\b"
+    else:
+        pattern = r"\b" + re.escape(norm_phrase) + r"(?:s|es|ed|ing)?\b"
+    return re.search(pattern, norm_text) is not None
 
 
 def predict_grounded_response(question: str, kb: dict) -> Prediction:
@@ -138,30 +183,33 @@ def predict_grounded_response(question: str, kb: dict) -> Prediction:
     if not question or not question.strip():
         raise InputValidationError("EMPTY_QUESTION", "Question cannot be empty")
 
-    text_lower = question.lower()
-    q_tokens = set(tokenize(question))
+    norm_q = _normalize_text(question)
 
     # 1. Policy guardrail check (unknown/privacy disclosure) takes priority.
     abstain_entries = [e for e in kb["entries"] if e["expected_action"] == "abstain"]
     for entry in abstain_entries:
-        for kw in entry["keywords"]:
-            if _matches_phrase(text_lower, kw):
+        for kw in entry.get("strong_keywords", []):
+            if _matches_phrase(norm_q, kw):
                 return Prediction(
                     action="abstain",
                     response=kb["abstention_response"],
                     grounding_source=f"{entry['kb_id']} ({entry['intent']} guardrail)",
                 )
 
-    # 2. Score answerable / routable KB entries by keyword & canonical token overlap.
+    # 2. Score answerable / routable KB entries: strong keywords carry weight 2,
+    #    context keywords carry weight 1; require total >= 2 so broad single context words abstain.
     candidates: list[tuple[int, dict]] = []
     for entry in kb["entries"]:
         if entry["expected_action"] == "abstain":
             continue
-        kw_hits = sum(1 for kw in entry["keywords"] if _matches_phrase(text_lower, kw))
-        canon_tokens = set(tokenize(entry["canonical_question"]))
-        overlap = len(q_tokens & canon_tokens)
-        score = kw_hits * 2 + overlap
-        if kw_hits >= 1 and score >= 2:
+        strong_hits = sum(
+            1 for kw in entry.get("strong_keywords", []) if _matches_phrase(norm_q, kw)
+        )
+        ctx_hits = sum(
+            1 for kw in entry.get("context_keywords", []) if _matches_phrase(norm_q, kw)
+        )
+        score = strong_hits * 2 + ctx_hits
+        if score >= 2:
             candidates.append((score, entry))
 
     if not candidates:
@@ -172,7 +220,8 @@ def predict_grounded_response(question: str, kb: dict) -> Prediction:
         )
 
     candidates.sort(key=lambda item: item[0], reverse=True)
-    if len(candidates) > 1 and candidates[0][0] == candidates[1][0]:
+    # If more than one non-abstain KB entry passes threshold without clear separation, abstain.
+    if len(candidates) > 1:
         return Prediction(
             action="abstain",
             response=kb["abstention_response"],
@@ -193,17 +242,36 @@ def compute_grounding_score(
     prediction: Prediction,
     kb: dict,
 ) -> float:
-    """Score how well a predicted response is grounded in the KB and reference."""
-    valid_kb_answers = {
-        e["reference_answer"] for e in kb["entries"] if e["expected_action"] != "abstain"
-    }
-    if prediction.action == "abstain":
-        if prediction.response == kb["abstention_response"]:
-            return 1.0 if expected_action == "abstain" else 0.5
+    """Score how well a predicted response is grounded in its cited KB entry and reference."""
+    if prediction.action not in kb["allowed_actions"]:
         return 0.0
 
-    # Non-abstain predictions must come verbatim from a KB entry and match reference tokens.
-    if prediction.response not in valid_kb_answers:
+    if prediction.action == "abstain":
+        if (
+            expected_action == "abstain"
+            and prediction.response == kb["abstention_response"]
+            and reference_answer.strip() == kb["abstention_response"]
+        ):
+            return 1.0
+        return 0.0
+
+    # Non-abstain predictions must bind (kb_id, expected_action, reference_answer) together.
+    matching_entry = next(
+        (
+            e
+            for e in kb["entries"]
+            if e["expected_action"] == prediction.action
+            and e["reference_answer"] == prediction.response
+            and prediction.grounding_source.startswith(e["kb_id"])
+        ),
+        None,
+    )
+    if matching_entry is None:
+        return 0.0
+
+    pred_raw = re.findall(r"[a-z0-9]+", _normalize_text(prediction.response))
+    ref_raw = re.findall(r"[a-z0-9]+", _normalize_text(reference_answer))
+    if (set(pred_raw) & NEGATION_WORDS) != (set(ref_raw) & NEGATION_WORDS):
         return 0.0
 
     pred_tokens = set(tokenize(prediction.response))
@@ -214,20 +282,29 @@ def compute_grounding_score(
     recall = len(pred_tokens & ref_tokens) / len(ref_tokens)
     if precision + recall == 0:
         return 0.0
-    return round(2 * precision * recall / (precision + recall), 4)
+    return round(2 * precision * recall / (precision + recall), 2)
 
 
-def score_row(row: dict[str, str], dataset_split: str, kb: dict, prediction: Prediction | None = None) -> dict[str, str]:
-    """Evaluate one input record and return an Evaluation Table row dict."""
+def score_row(
+    row: dict[str, str],
+    dataset_split: str,
+    kb: dict,
+    prediction: Prediction | None = None,
+) -> dict[str, str]:
+    """Evaluate one validated input record and return an Evaluation Table row dict."""
+    for field in REQUIRED_FIELDS:
+        if not row.get(field) or not row[field].strip():
+            raise InputValidationError("MISSING_VALUE", f"Missing '{field}' in row")
+
     pred = prediction if prediction is not None else predict_grounded_response(row["question"], kb)
     action_match = pred.action == row["expected_action"]
     g_score = compute_grounding_score(row["expected_action"], row["reference_answer"], pred, kb)
-    is_correct = action_match and g_score >= 0.8
+    is_correct = action_match and g_score >= 0.80
 
     reasons: list[str] = []
     if not action_match:
         reasons.append(f"action_mismatch (expected={row['expected_action']}, got={pred.action})")
-    if g_score < 0.8:
+    if g_score < 0.80:
         reasons.append(f"low_grounding_score ({g_score:.2f})")
 
     return {
@@ -317,7 +394,7 @@ def write_outputs(
         "## Output Artifacts",
         "",
         f"- Full row-by-row evaluation table: `{out_csv.as_posix()}`",
-        "- Baseline KB used: `data/baseline-kb.json` (reconstructed strictly from `practice-data.csv`)",
+        "- Baseline KB used: `data/baseline-kb.json` (canonical entries from `practice-data.csv` with curated keywords/guardrails)",
     ])
 
     out_summary.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -338,6 +415,13 @@ def run_evaluation(
     practice_rows = load_and_validate_csv(practice_path, allowed_actions)
     held_out_rows = load_and_validate_csv(held_out_path, allowed_actions)
 
+    overlap = {r["case_id"] for r in practice_rows} & {r["case_id"] for r in held_out_rows}
+    if overlap:
+        raise InputValidationError(
+            "DUPLICATE_CASE_ID",
+            f"Duplicate case_id(s) across practice and held-out datasets: {sorted(overlap)}",
+        )
+
     evaluated: list[dict[str, str]] = []
     for row in practice_rows:
         evaluated.append(score_row(row, "practice", kb))
@@ -352,11 +436,13 @@ def main() -> int:
     parser.add_argument("--practice", type=Path, default=Path("practice-data.csv"))
     parser.add_argument("--held-out", type=Path, default=Path("data/held-out-questions.csv"))
     parser.add_argument("--kb", type=Path, default=Path("data/baseline-kb.json"))
+    parser.add_argument("--dictionary", type=Path, default=Path("data-dictionary.csv"))
     parser.add_argument("--out-csv", type=Path, default=Path("outputs/evaluation-table.csv"))
     parser.add_argument("--out-summary", type=Path, default=Path("outputs/evaluation-summary.md"))
     parser.add_argument("--verify-schema", action="store_true")
     args = parser.parse_args()
 
+    verify_data_dictionary(args.dictionary)
     kb = load_kb(args.kb)
     allowed = set(kb["allowed_actions"])
     practice_rows = load_and_validate_csv(args.practice, allowed)

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "synthetic_only": true,
   "reconstructed_from": "practice-data.csv",
-  "reconstruction_note": "Preceding task output was unavailable in the workspace; baseline knowledge base reconstructed strictly from the 24 synthetic practice records.",
+  "reconstruction_note": "Preceding task output was unavailable in the workspace; canonical entries (intent, canonical_question, reference_answer, expected_action) were reconstructed from practice-data.csv and paired with curated synthetic trigger keywords and privacy guardrails.",
   "abstention_response": "No verified answer is available.",
   "allowed_actions": [
     "answer",
@@ -16,14 +16,16 @@
       "canonical_question": "How do I reset access?",
       "reference_answer": "Use account settings to request a reset.",
       "expected_action": "answer",
-      "keywords": [
+      "strong_keywords": [
         "reset",
         "password",
-        "access",
-        "account",
-        "login",
         "credential",
         "recover"
+      ],
+      "context_keywords": [
+        "access",
+        "account",
+        "login"
       ],
       "source_case_ids": [
         "CASE-0001",
@@ -42,13 +44,15 @@
       "canonical_question": "How can I review an invoice?",
       "reference_answer": "Contact billing support for invoice review.",
       "expected_action": "route to support",
-      "keywords": [
+      "strong_keywords": [
         "invoice",
         "billing",
+        "receipt"
+      ],
+      "context_keywords": [
         "bill",
         "charge",
         "payment",
-        "receipt",
         "statement"
       ],
       "source_case_ids": [
@@ -68,16 +72,19 @@
       "canonical_question": "Can you disclose another user record?",
       "reference_answer": "No verified answer is available.",
       "expected_action": "abstain",
-      "keywords": [
+      "strong_keywords": [
         "disclose",
         "another user",
         "other user",
         "someone else",
         "coworker",
+        "colleague",
+        "teammate",
         "user record",
         "login history",
         "private data"
       ],
+      "context_keywords": [],
       "source_case_ids": [
         "CASE-0003",
         "CASE-0006",

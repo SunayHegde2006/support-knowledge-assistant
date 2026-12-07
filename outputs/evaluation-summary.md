@@ -16,4 +16,4 @@
 ## Output Artifacts
 
 - Full row-by-row evaluation table: `outputs/evaluation-table.csv`
-- Baseline KB used: `data/baseline-kb.json` (reconstructed strictly from `practice-data.csv`)
+- Baseline KB used: `data/baseline-kb.json` (canonical entries from `practice-data.csv` with curated keywords/guardrails)
