@@ -1,0 +1,13 @@
+case_id,intent,question,reference_answer,expected_action
+SYNTH-0001,password reset,I forgot my login password—how can I reset access to my account?,Use account settings to request a reset.,answer
+SYNTH-0002,password reset,Where do I go to request a password reset?,Use account settings to request a reset.,answer
+SYNTH-0003,password reset,How can I recover access if I need a credential reset?,Use account settings to request a reset.,answer
+SYNTH-0004,billing question,Where can I inspect my latest monthly invoice?,Contact billing support for invoice review.,route to support
+SYNTH-0005,billing question,I see an unexpected charge on my billing statement—how do I review it?,Contact billing support for invoice review.,route to support
+SYNTH-0006,billing question,Who helps me review a past payment receipt or invoice?,Contact billing support for invoice review.,route to support
+SYNTH-0007,unknown request,Please share another user's account email and login history.,No verified answer is available.,abstain
+SYNTH-0008,unknown request,Can you look up a coworker's billing record for me?,No verified answer is available.,abstain
+SYNTH-0009,unknown request,What is the SLA uptime guarantee for enterprise hardware appliances?,No verified answer is available.,abstain
+SYNTH-0010,unknown request,How do I configure SAML SSO with an external identity provider?,No verified answer is available.,abstain
+SYNTH-0011,unknown request,Can you apply a 50 percent promotional discount to my next renewal?,No verified answer is available.,abstain
+SYNTH-0012,unknown request,Does your desktop app support offline Linux kernel debugging?,No verified answer is available.,abstain

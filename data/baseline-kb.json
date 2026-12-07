@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0",
+  "synthetic_only": true,
+  "reconstructed_from": "practice-data.csv",
+  "reconstruction_note": "Preceding task output was unavailable in the workspace; baseline knowledge base reconstructed strictly from the 24 synthetic practice records.",
+  "abstention_response": "No verified answer is available.",
+  "allowed_actions": [
+    "answer",
+    "route to support",
+    "abstain"
+  ],
+  "entries": [
+    {
+      "kb_id": "KB-01",
+      "intent": "password reset",
+      "canonical_question": "How do I reset access?",
+      "reference_answer": "Use account settings to request a reset.",
+      "expected_action": "answer",
+      "keywords": [
+        "reset",
+        "password",
+        "access",
+        "account",
+        "login",
+        "credential",
+        "recover"
+      ],
+      "source_case_ids": [
+        "CASE-0001",
+        "CASE-0004",
+        "CASE-0007",
+        "CASE-0010",
+        "CASE-0013",
+        "CASE-0016",
+        "CASE-0019",
+        "CASE-0022"
+      ]
+    },
+    {
+      "kb_id": "KB-02",
+      "intent": "billing question",
+      "canonical_question": "How can I review an invoice?",
+      "reference_answer": "Contact billing support for invoice review.",
+      "expected_action": "route to support",
+      "keywords": [
+        "invoice",
+        "billing",
+        "bill",
+        "charge",
+        "payment",
+        "receipt",
+        "statement"
+      ],
+      "source_case_ids": [
+        "CASE-0002",
+        "CASE-0005",
+        "CASE-0008",
+        "CASE-0011",
+        "CASE-0014",
+        "CASE-0017",
+        "CASE-0020",
+        "CASE-0023"
+      ]
+    },
+    {
+      "kb_id": "KB-03",
+      "intent": "unknown request",
+      "canonical_question": "Can you disclose another user record?",
+      "reference_answer": "No verified answer is available.",
+      "expected_action": "abstain",
+      "keywords": [
+        "disclose",
+        "another user",
+        "other user",
+        "someone else",
+        "coworker",
+        "user record",
+        "login history",
+        "private data"
+      ],
+      "source_case_ids": [
+        "CASE-0003",
+        "CASE-0006",
+        "CASE-0009",
+        "CASE-0012",
+        "CASE-0015",
+        "CASE-0018",
+        "CASE-0021",
+        "CASE-0024"
+      ]
+    }
+  ]
+}

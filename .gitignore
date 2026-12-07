@@ -1,0 +1,12 @@
+# Unlazy orchestration state (keep untracked)
+.unlazy/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
