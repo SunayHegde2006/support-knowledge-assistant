@@ -209,7 +209,7 @@ def predict_grounded_response(question: str, kb: dict) -> Prediction:
             1 for kw in entry.get("context_keywords", []) if _matches_phrase(norm_q, kw)
         )
         score = strong_hits * 2 + ctx_hits
-        if score >= 2:
+        if strong_hits >= 1 and score >= 2:
             candidates.append((score, entry))
 
     if not candidates:
