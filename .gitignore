@@ -1,0 +1,14 @@
+# Local agent/harness state
+.unlazy/
+.unlazy-hook-state.json
+.claude/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# Node artifacts if ever created locally
+node_modules/
+npm-debug.log*

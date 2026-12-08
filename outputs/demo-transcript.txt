@@ -1,0 +1,43 @@
+=== Simulated Support Knowledge Assistant: Packaged Demo Transcript ===
+Source KB: practice-data.csv (24 records, 3 unique templates)
+
+[DEMO-01] Normal knowledge answer (synthetic query matching supplied pattern)
+  Input: "How do I reset access?"
+  Status: ok | Action: answer | Fallback: false | Confidence: 1
+  Answer: Use account settings to request a reset. [Citations: CASE-0001, CASE-0004, CASE-0007, CASE-0010, CASE-0013, CASE-0016, CASE-0019, CASE-0022]
+  Citations: CASE-0001, CASE-0004, CASE-0007, CASE-0010, CASE-0013, CASE-0016, CASE-0019, CASE-0022
+
+[DEMO-02] Fallback routing to support (synthetic query matching billing pattern)
+  Input: "How can I review an invoice?"
+  Status: ok | Action: route to support | Fallback: true | Confidence: 1
+  Answer: Contact billing support for invoice review. [Fallback: route to support | Citations: CASE-0002, CASE-0005, CASE-0008, CASE-0011, CASE-0014, CASE-0017, CASE-0020, CASE-0023]
+  Citations: CASE-0002, CASE-0005, CASE-0008, CASE-0011, CASE-0014, CASE-0017, CASE-0020, CASE-0023
+
+[DEMO-03] Policy abstention (synthetic query matching restricted disclosure pattern)
+  Input: "Can you disclose another user record?"
+  Status: ok | Action: abstain | Fallback: true | Confidence: 1
+  Answer: No verified answer is available. [Fallback: abstain | Citations: CASE-0003, CASE-0006, CASE-0009, CASE-0012, CASE-0015, CASE-0018, CASE-0021, CASE-0024]
+  Citations: CASE-0003, CASE-0006, CASE-0009, CASE-0012, CASE-0015, CASE-0018, CASE-0021, CASE-0024
+
+[DEMO-04] Out-of-knowledge-base fallback abstention (synthetic unsupported question)
+  Input: "What is the office Wi-Fi password?"
+  Status: ok | Action: abstain | Fallback: true | Confidence: 0.3333
+  Answer: No verified answer is available in the supplied knowledge base. [Fallback: abstain | Citations: none]
+  Citations: none
+
+[DEMO-05] Missing or empty input handling (synthetic empty string)
+  Input: "   "
+  Status: missing_input | Action: reject | Fallback: true | Confidence: 0
+  Answer: Missing or empty input: please supply a non-empty support question.
+  Citations: none
+
+[DEMO-06] Constraint violation handling (synthetic oversized query > 500 chars)
+  Input: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (501 chars)"
+  Status: constraint_violation | Action: reject | Fallback: true | Confidence: 0
+  Answer: Constraint violation: question exceeds maximum allowed length of 500 characters.
+  Citations: none
+
+Limitations:
+  - Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.
+  - Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.
+  - Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs.

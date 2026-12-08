@@ -1,0 +1,180 @@
+{
+  "project": "Support knowledge assistant (simulated)",
+  "generated_at": "2026-12-08T09:31:14.592Z",
+  "source_input": "practice-data.csv",
+  "baseline_summary": {
+    "total_records": 24,
+    "unique_template_count": 3,
+    "action_distribution": {
+      "answer": 8,
+      "route to support": 8,
+      "abstain": 8
+    }
+  },
+  "limitations": [
+    "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+    "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
+    "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
+  ],
+  "interactions": [
+    {
+      "demo_id": "DEMO-01",
+      "label": "Normal knowledge answer (synthetic query matching supplied pattern)",
+      "synthetic": true,
+      "input_preview": "How do I reset access?",
+      "response": {
+        "status": "ok",
+        "action": "answer",
+        "answer": "Use account settings to request a reset. [Citations: CASE-0001, CASE-0004, CASE-0007, CASE-0010, CASE-0013, CASE-0016, CASE-0019, CASE-0022]",
+        "citations": [
+          "CASE-0001",
+          "CASE-0004",
+          "CASE-0007",
+          "CASE-0010",
+          "CASE-0013",
+          "CASE-0016",
+          "CASE-0019",
+          "CASE-0022"
+        ],
+        "matched_intent": "password reset",
+        "confidence": 1,
+        "fallback_used": false,
+        "limitations": [
+          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
+          "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
+        ],
+        "error": null
+      }
+    },
+    {
+      "demo_id": "DEMO-02",
+      "label": "Fallback routing to support (synthetic query matching billing pattern)",
+      "synthetic": true,
+      "input_preview": "How can I review an invoice?",
+      "response": {
+        "status": "ok",
+        "action": "route to support",
+        "answer": "Contact billing support for invoice review. [Fallback: route to support | Citations: CASE-0002, CASE-0005, CASE-0008, CASE-0011, CASE-0014, CASE-0017, CASE-0020, CASE-0023]",
+        "citations": [
+          "CASE-0002",
+          "CASE-0005",
+          "CASE-0008",
+          "CASE-0011",
+          "CASE-0014",
+          "CASE-0017",
+          "CASE-0020",
+          "CASE-0023"
+        ],
+        "matched_intent": "billing question",
+        "confidence": 1,
+        "fallback_used": true,
+        "limitations": [
+          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
+          "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
+        ],
+        "error": null
+      }
+    },
+    {
+      "demo_id": "DEMO-03",
+      "label": "Policy abstention (synthetic query matching restricted disclosure pattern)",
+      "synthetic": true,
+      "input_preview": "Can you disclose another user record?",
+      "response": {
+        "status": "ok",
+        "action": "abstain",
+        "answer": "No verified answer is available. [Fallback: abstain | Citations: CASE-0003, CASE-0006, CASE-0009, CASE-0012, CASE-0015, CASE-0018, CASE-0021, CASE-0024]",
+        "citations": [
+          "CASE-0003",
+          "CASE-0006",
+          "CASE-0009",
+          "CASE-0012",
+          "CASE-0015",
+          "CASE-0018",
+          "CASE-0021",
+          "CASE-0024"
+        ],
+        "matched_intent": "unknown request",
+        "confidence": 1,
+        "fallback_used": true,
+        "limitations": [
+          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
+          "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
+        ],
+        "error": null
+      }
+    },
+    {
+      "demo_id": "DEMO-04",
+      "label": "Out-of-knowledge-base fallback abstention (synthetic unsupported question)",
+      "synthetic": true,
+      "input_preview": "What is the office Wi-Fi password?",
+      "response": {
+        "status": "ok",
+        "action": "abstain",
+        "answer": "No verified answer is available in the supplied knowledge base. [Fallback: abstain | Citations: none]",
+        "citations": [],
+        "matched_intent": null,
+        "confidence": 0.3333,
+        "fallback_used": true,
+        "limitations": [
+          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
+          "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
+        ],
+        "error": null
+      }
+    },
+    {
+      "demo_id": "DEMO-05",
+      "label": "Missing or empty input handling (synthetic empty string)",
+      "synthetic": true,
+      "input_preview": "   ",
+      "response": {
+        "status": "missing_input",
+        "action": "reject",
+        "answer": "Missing or empty input: please supply a non-empty support question.",
+        "citations": [],
+        "matched_intent": null,
+        "confidence": 0,
+        "fallback_used": true,
+        "limitations": [
+          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
+          "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
+        ],
+        "error": {
+          "code": "MISSING_OR_EMPTY_INPUT",
+          "message": "Question is empty or whitespace-only."
+        }
+      }
+    },
+    {
+      "demo_id": "DEMO-06",
+      "label": "Constraint violation handling (synthetic oversized query > 500 chars)",
+      "synthetic": true,
+      "input_preview": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... (501 chars)",
+      "response": {
+        "status": "constraint_violation",
+        "action": "reject",
+        "answer": "Constraint violation: question exceeds maximum allowed length of 500 characters.",
+        "citations": [],
+        "matched_intent": null,
+        "confidence": 0,
+        "fallback_used": true,
+        "limitations": [
+          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
+          "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
+        ],
+        "error": {
+          "code": "QUERY_TOO_LONG",
+          "message": "Question length 501 exceeds limit of 500 characters."
+        }
+      }
+    }
+  ]
+}

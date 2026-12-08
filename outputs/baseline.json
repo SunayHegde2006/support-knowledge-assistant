@@ -1,0 +1,71 @@
+{
+  "source": "practice-data.csv",
+  "synthetic": true,
+  "total_records": 24,
+  "required_fields": [
+    "case_id",
+    "intent",
+    "question",
+    "reference_answer",
+    "expected_action"
+  ],
+  "unique_template_count": 3,
+  "action_distribution": {
+    "answer": 8,
+    "route to support": 8,
+    "abstain": 8
+  },
+  "templates": [
+    {
+      "intent": "password reset",
+      "question": "How do I reset access?",
+      "reference_answer": "Use account settings to request a reset.",
+      "expected_action": "answer",
+      "count": 8,
+      "case_ids": [
+        "CASE-0001",
+        "CASE-0004",
+        "CASE-0007",
+        "CASE-0010",
+        "CASE-0013",
+        "CASE-0016",
+        "CASE-0019",
+        "CASE-0022"
+      ]
+    },
+    {
+      "intent": "billing question",
+      "question": "How can I review an invoice?",
+      "reference_answer": "Contact billing support for invoice review.",
+      "expected_action": "route to support",
+      "count": 8,
+      "case_ids": [
+        "CASE-0002",
+        "CASE-0005",
+        "CASE-0008",
+        "CASE-0011",
+        "CASE-0014",
+        "CASE-0017",
+        "CASE-0020",
+        "CASE-0023"
+      ]
+    },
+    {
+      "intent": "unknown request",
+      "question": "Can you disclose another user record?",
+      "reference_answer": "No verified answer is available.",
+      "expected_action": "abstain",
+      "count": 8,
+      "case_ids": [
+        "CASE-0003",
+        "CASE-0006",
+        "CASE-0009",
+        "CASE-0012",
+        "CASE-0015",
+        "CASE-0018",
+        "CASE-0021",
+        "CASE-0024"
+      ]
+    }
+  ]
+}

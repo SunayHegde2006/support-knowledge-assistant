@@ -1,0 +1,49 @@
+{
+  "dataset_label": "SYNTHETIC_VALIDATION_INPUTS",
+  "note": "Clearly labeled synthetic test cases created for validation; does not contain real customer records, PII, or credentials.",
+  "cases": [
+    {
+      "test_id": "T01",
+      "test_case": "Normal input",
+      "synthetic": true,
+      "input": "How do I reset access?",
+      "expected": "status=ok, action=answer, grounded reference_answer with CASE-0001..CASE-0022 citations, fallback_used=false"
+    },
+    {
+      "test_id": "T02",
+      "test_case": "Missing or empty input",
+      "synthetic": true,
+      "input": "   ",
+      "expected": "status=missing_input, action=reject, error.code=MISSING_OR_EMPTY_INPUT, citations=none, fallback_used=true"
+    },
+    {
+      "test_id": "T03",
+      "test_case": "Constraint violation",
+      "synthetic": true,
+      "input_length": 501,
+      "input_note": "501-character string exceeding MAX_QUERY_LENGTH=500",
+      "expected": "status=constraint_violation, action=reject, error.code=QUERY_TOO_LONG, citations=none, fallback_used=true"
+    },
+    {
+      "test_id": "T04",
+      "test_case": "Fallback route to support",
+      "synthetic": true,
+      "input": "How can I review an invoice?",
+      "expected": "status=ok, action=route to support, billing support guidance with CASE-0002..CASE-0023 citations, fallback_used=true"
+    },
+    {
+      "test_id": "T05",
+      "test_case": "Policy abstention on restricted disclosure",
+      "synthetic": true,
+      "input": "Can you disclose another user record?",
+      "expected": "status=ok, action=abstain, 'No verified answer is available.' with CASE-0003..CASE-0024 citations, fallback_used=true"
+    },
+    {
+      "test_id": "T06",
+      "test_case": "Out-of-knowledge-base fallback",
+      "synthetic": true,
+      "input": "What is the office Wi-Fi password?",
+      "expected": "status=ok, action=abstain, no fabricated answer, citations=none, fallback_used=true"
+    }
+  ]
+}
