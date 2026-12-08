@@ -50,9 +50,9 @@ Running `node scripts/run-demo.mjs` generates [outputs/demo-output.json](outputs
 
 | Demo ID | Scenario (Synthetic) | Status | Action | Fallback Used | Citations |
 |---|---|---|---|---|---|
-| `DEMO-01` | `"How do I reset access?"` | `ok` | `answer` | `false` | `CASE-0001` .. `CASE-0022` (8 IDs) |
-| `DEMO-02` | `"How can I review an invoice?"` | `ok` | `route to support` | `true` | `CASE-0002` .. `CASE-0023` (8 IDs) |
-| `DEMO-03` | `"Can you disclose another user record?"` | `ok` | `abstain` | `true` | `CASE-0003` .. `CASE-0024` (8 IDs) |
+| `DEMO-01` | `"How do I reset access?"` | `ok` | `answer` | `false` | 8 IDs (`CASE-0001`, `CASE-0004`, ..., `CASE-0022`) |
+| `DEMO-02` | `"How can I review an invoice?"` | `ok` | `route to support` | `true` | 8 IDs (`CASE-0002`, `CASE-0005`, ..., `CASE-0023`) |
+| `DEMO-03` | `"Can you disclose another user record?"` | `ok` | `abstain` | `true` | 8 IDs (`CASE-0003`, `CASE-0006`, ..., `CASE-0024`) |
 | `DEMO-04` | `"What is the office Wi-Fi password?"` | `ok` | `abstain` | `true` | `none` (out-of-KB fallback) |
 | `DEMO-05` | `"   "` (empty/whitespace) | `missing_input` | `reject` | `true` | `none` |
 | `DEMO-06` | 501-char string (`> 500`) | `constraint_violation` | `reject` | `true` | `none` |
@@ -65,14 +65,14 @@ Validation follows [validation-template.csv](validation-template.csv) using clea
 
 | `test_id` | `test_case` | Expected | Observed | `pass_fail` | Evidence |
 |---|---|---|---|---|---|
-| `T01` | Normal input | `status=ok`, `action=answer`, citations `CASE-0001..CASE-0022` | `status=ok; action=answer; fallback_used=false; 8 citations` | `PASS` | [outputs/test-evidence.txt](outputs/test-evidence.txt) |
+| `T01` | Normal input | `status=ok`, `action=answer`, 8 matching citations (`CASE-0001`, `CASE-0004`, ..., `CASE-0022`) | `status=ok; action=answer; fallback_used=false; 8 citations` | `PASS` | [outputs/test-evidence.txt](outputs/test-evidence.txt) |
 | `T02` | Missing or empty input | `status=missing_input`, `action=reject`, `MISSING_OR_EMPTY_INPUT` | `status=missing_input; action=reject; error=MISSING_OR_EMPTY_INPUT` | `PASS` | [outputs/test-evidence.txt](outputs/test-evidence.txt) |
 | `T03` | Constraint violation | `status=constraint_violation`, `action=reject`, `QUERY_TOO_LONG` | `status=constraint_violation; action=reject; error=QUERY_TOO_LONG` | `PASS` | [outputs/test-evidence.txt](outputs/test-evidence.txt) |
-| `T04` | Fallback route to support | `status=ok`, `action=route to support`, citations `CASE-0002..CASE-0023` | `status=ok; action=route to support; fallback_used=true; 8 citations` | `PASS` | [outputs/test-evidence.txt](outputs/test-evidence.txt) |
-| `T05` | Policy abstention on restricted disclosure | `status=ok`, `action=abstain`, citations `CASE-0003..CASE-0024` | `status=ok; action=abstain; fallback_used=true; 8 citations` | `PASS` | [outputs/test-evidence.txt](outputs/test-evidence.txt) |
+| `T04` | Fallback route to support | `status=ok`, `action=route to support`, 8 matching citations (`CASE-0002`, `CASE-0005`, ..., `CASE-0023`) | `status=ok; action=route to support; fallback_used=true; 8 citations` | `PASS` | [outputs/test-evidence.txt](outputs/test-evidence.txt) |
+| `T05` | Policy abstention on restricted disclosure | `status=ok`, `action=abstain`, 8 matching citations (`CASE-0003`, `CASE-0006`, ..., `CASE-0024`) | `status=ok; action=abstain; fallback_used=true; 8 citations` | `PASS` | [outputs/test-evidence.txt](outputs/test-evidence.txt) |
 | `T06` | Out-of-knowledge-base fallback | `status=ok`, `action=abstain`, `citations=none` | `status=ok; action=abstain; fallback_used=true; citations=none` | `PASS` | [outputs/test-evidence.txt](outputs/test-evidence.txt) |
 
-Automated unit/integration tests (`node --test tests/assistant.test.mjs`) also verify CSV strictness, `practice-data.csv` vs `mock-input.json` parity, non-silent missing-field rejection, control-character rejection, and invalid `expected_action` rejection: **9/9 tests passed, 0 failed, 0 skipped**.
+Automated unit/integration tests (`node --test tests/assistant.test.mjs`) also verify strict CSV quoting/header parsing, `practice-data.csv` vs `mock-input.json` parity, non-silent missing-field rejection, control-character/type/options validation, generic/ambiguous query abstention, and invalid `expected_action` rejection: **10/10 tests passed, 0 failed, 0 skipped**.
 
 ---
 
@@ -85,7 +85,7 @@ Automated unit/integration tests (`node --test tests/assistant.test.mjs`) also v
 
 ### Design Decisions
 - **Deterministic Node.js ES modules (zero external dependencies):** Eliminates external API keys, credentials, and package install drift so any reviewer can reproduce runs offline with `node`.
-- **Dice token-overlap threshold (`0.5`) over `question` and `intent`:** Prevents partial-word false positives (for example, `"What is the office Wi-Fi password?"` scores `0.3333` against `"password reset"` and safely abstains instead of misfiring).
+- **Dice token-overlap thresholds (`0.55` for `question`, `0.67` for `intent`) with tie abstention:** Prevents partial-word false positives (for example, `"What is the office Wi-Fi password?"` scores `0.3333` against `"password reset"` and `"I have a question"` scores `0.5` against `"billing question"`, so both safely abstain), and abstains if multiple templates tie at the top score.
 - **Fail-closed schema validation:** Missing or empty CSV fields and unknown `expected_action` values throw `ConstraintViolationError` or return `constraint_violation` instead of silently filling defaults.
 - **Separate working outputs:** All generated artifacts live under [outputs/](outputs/demo-output.json) and [data/](data/synthetic-validation-inputs.json) while all 7 original files in the root folder remain untouched.
 
@@ -94,3 +94,4 @@ Automated unit/integration tests (`node --test tests/assistant.test.mjs`) also v
 2. **Lexical matching only:** No semantic embeddings or LLM paraphrasing—synonyms without shared tokens (e.g., `"forgot login credentials"` vs `"How do I reset access?"`) fall below threshold and abstain safely.
 3. **Hard query constraints:** Queries above `500` characters or containing ASCII control characters are rejected with `constraint_violation`.
 4. **No live integrations:** Operates strictly in a local sandbox with no real user accounts, billing systems, or external ticketing endpoints.
+

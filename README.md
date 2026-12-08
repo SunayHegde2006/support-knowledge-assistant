@@ -38,3 +38,4 @@ node scripts/run-validation.mjs
 - **Zero-dependency runtime**: Implemented in plain ES modules ([src/assistant.mjs](src/assistant.mjs)) using deterministic normalized/token-overlap matching instead of external LLMs or databases.
 - **Strict constraint enforcement**: Missing/empty inputs and constraint violations (length `> 500`, control characters, or malformed knowledge-base rows) are rejected explicitly; missing values are never silently replaced.
 - **Simulated scope**: `practice-data.csv` contains 24 synthetic records representing 3 distinct intent patterns (`answer`, `route to support`, `abstain`). The assistant has no live account, billing, or network access.
+

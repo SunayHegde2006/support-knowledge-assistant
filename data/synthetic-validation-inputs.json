@@ -7,7 +7,7 @@
       "test_case": "Normal input",
       "synthetic": true,
       "input": "How do I reset access?",
-      "expected": "status=ok, action=answer, grounded reference_answer with CASE-0001..CASE-0022 citations, fallback_used=false"
+      "expected": "status=ok, action=answer, grounded reference_answer with 8 matching citations (CASE-0001, CASE-0004, ..., CASE-0022), fallback_used=false"
     },
     {
       "test_id": "T02",
@@ -29,14 +29,14 @@
       "test_case": "Fallback route to support",
       "synthetic": true,
       "input": "How can I review an invoice?",
-      "expected": "status=ok, action=route to support, billing support guidance with CASE-0002..CASE-0023 citations, fallback_used=true"
+      "expected": "status=ok, action=route to support, billing support guidance with 8 matching citations (CASE-0002, CASE-0005, ..., CASE-0023), fallback_used=true"
     },
     {
       "test_id": "T05",
       "test_case": "Policy abstention on restricted disclosure",
       "synthetic": true,
       "input": "Can you disclose another user record?",
-      "expected": "status=ok, action=abstain, 'No verified answer is available.' with CASE-0003..CASE-0024 citations, fallback_used=true"
+      "expected": "status=ok, action=abstain, 'No verified answer is available.' with 8 matching citations (CASE-0003, CASE-0006, ..., CASE-0024), fallback_used=true"
     },
     {
       "test_id": "T06",

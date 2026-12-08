@@ -12,3 +12,4 @@ Thumbs.db
 # Node artifacts if ever created locally
 node_modules/
 npm-debug.log*
+

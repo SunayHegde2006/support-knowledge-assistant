@@ -1,6 +1,6 @@
 {
   "project": "Support knowledge assistant (simulated)",
-  "generated_at": "2026-12-08T09:31:14.592Z",
+  "generated_at": "2026-12-08T09:35:28.111Z",
   "source_input": "practice-data.csv",
   "baseline_summary": {
     "total_records": 24,
@@ -12,7 +12,7 @@
     }
   },
   "limitations": [
-    "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+    "Simulated knowledge base: loaded 24 synthetic record(s) representing 3 distinct template(s) from practice-data.csv.",
     "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
     "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
   ],
@@ -40,7 +40,7 @@
         "confidence": 1,
         "fallback_used": false,
         "limitations": [
-          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Simulated knowledge base: loaded 24 synthetic record(s) representing 3 distinct template(s) from practice-data.csv.",
           "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
           "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
         ],
@@ -70,7 +70,7 @@
         "confidence": 1,
         "fallback_used": true,
         "limitations": [
-          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Simulated knowledge base: loaded 24 synthetic record(s) representing 3 distinct template(s) from practice-data.csv.",
           "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
           "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
         ],
@@ -100,7 +100,7 @@
         "confidence": 1,
         "fallback_used": true,
         "limitations": [
-          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Simulated knowledge base: loaded 24 synthetic record(s) representing 3 distinct template(s) from practice-data.csv.",
           "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
           "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
         ],
@@ -121,7 +121,7 @@
         "confidence": 0.3333,
         "fallback_used": true,
         "limitations": [
-          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Simulated knowledge base: loaded 24 synthetic record(s) representing 3 distinct template(s) from practice-data.csv.",
           "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
           "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
         ],
@@ -142,7 +142,7 @@
         "confidence": 0,
         "fallback_used": true,
         "limitations": [
-          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Simulated knowledge base: loaded 24 synthetic record(s) representing 3 distinct template(s) from practice-data.csv.",
           "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
           "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
         ],
@@ -166,7 +166,7 @@
         "confidence": 0,
         "fallback_used": true,
         "limitations": [
-          "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
+          "Simulated knowledge base: loaded 24 synthetic record(s) representing 3 distinct template(s) from practice-data.csv.",
           "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
           "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs."
         ],

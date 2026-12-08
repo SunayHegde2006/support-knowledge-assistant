@@ -38,6 +38,6 @@ Source KB: practice-data.csv (24 records, 3 unique templates)
   Citations: none
 
 Limitations:
-  - Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.
+  - Simulated knowledge base: loaded 24 synthetic record(s) representing 3 distinct template(s) from practice-data.csv.
   - Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.
   - Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs.

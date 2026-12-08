@@ -2,6 +2,23 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { answerQuery, loadKnowledgeBase } from "../src/assistant.mjs";
 
+const EXPECTED_PASSWORD_CITATIONS = [
+  "CASE-0001", "CASE-0004", "CASE-0007", "CASE-0010",
+  "CASE-0013", "CASE-0016", "CASE-0019", "CASE-0022",
+];
+const EXPECTED_BILLING_CITATIONS = [
+  "CASE-0002", "CASE-0005", "CASE-0008", "CASE-0011",
+  "CASE-0014", "CASE-0017", "CASE-0020", "CASE-0023",
+];
+const EXPECTED_ABSTAIN_CITATIONS = [
+  "CASE-0003", "CASE-0006", "CASE-0009", "CASE-0012",
+  "CASE-0015", "CASE-0018", "CASE-0021", "CASE-0024",
+];
+
+function arraysEqual(a, b) {
+  return Array.isArray(a) && a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 function csvEscape(value) {
   const str = String(value ?? "");
   if (/[",\r\n]/.test(str)) {
@@ -25,8 +42,8 @@ function evaluateCase(entry, records) {
         res.status === "ok" &&
         res.action === "answer" &&
         res.fallback_used === false &&
-        res.citations.includes("CASE-0001") &&
-        res.citations.length === 8;
+        res.answer.startsWith("Use account settings to request a reset.") &&
+        arraysEqual(res.citations, EXPECTED_PASSWORD_CITATIONS);
       break;
     case "T02":
       passed =
@@ -49,14 +66,16 @@ function evaluateCase(entry, records) {
         res.status === "ok" &&
         res.action === "route to support" &&
         res.fallback_used === true &&
-        res.citations.includes("CASE-0002");
+        res.answer.startsWith("Contact billing support for invoice review.") &&
+        arraysEqual(res.citations, EXPECTED_BILLING_CITATIONS);
       break;
     case "T05":
       passed =
         res.status === "ok" &&
         res.action === "abstain" &&
         res.fallback_used === true &&
-        res.citations.includes("CASE-0003");
+        res.answer.startsWith("No verified answer is available.") &&
+        arraysEqual(res.citations, EXPECTED_ABSTAIN_CITATIONS);
       break;
     case "T06":
       passed =

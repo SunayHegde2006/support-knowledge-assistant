@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const REQUIRED_FIELDS = Object.freeze([
@@ -17,13 +17,8 @@ export const ALLOWED_ACTIONS = new Set([
 ]);
 
 export const MAX_QUERY_LENGTH = 500;
-export const MATCH_THRESHOLD = 0.5;
-
-export const LIMITATIONS = Object.freeze([
-  "Simulated knowledge base: contains 24 synthetic records representing 3 distinct intent patterns from practice-data.csv.",
-  "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
-  "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs.",
-]);
+export const QUESTION_MATCH_THRESHOLD = 0.55;
+export const INTENT_MATCH_THRESHOLD = 0.67;
 
 const STOPWORDS = new Set([
   "a", "an", "and", "are", "can", "do", "for", "how", "i", "in", "is", "of",
@@ -31,6 +26,7 @@ const STOPWORDS = new Set([
 ]);
 
 const CONTROL_CHAR_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 export class ConstraintViolationError extends Error {
   constructor(message, details = []) {
@@ -40,7 +36,23 @@ export class ConstraintViolationError extends Error {
   }
 }
 
-/** Parse RFC-4180-style CSV text into row objects without silently filling missing values. */
+export function buildLimitations(records = [], source = "practice-data.csv") {
+  const uniqueTemplates = new Set(
+    Array.isArray(records)
+      ? records.map((r) => [r?.intent, r?.question, r?.reference_answer, r?.expected_action].join("\0"))
+      : []
+  ).size;
+  const count = Array.isArray(records) ? records.length : 0;
+  return [
+    `Simulated knowledge base: loaded ${count} synthetic record(s) representing ${uniqueTemplates} distinct template(s) from ${source}.`,
+    "Deterministic lexical matching: uses normalized exact match and token-overlap scoring without LLM inference or semantic embeddings.",
+    "Local sandbox only: cannot access live user accounts, billing systems, or external support ticketing APIs.",
+  ];
+}
+
+export const LIMITATIONS = Object.freeze(buildLimitations(new Array(24).fill(null).map((_, i) => ({ intent: i % 3 })), "practice-data.csv"));
+
+/** Parse strict RFC-4180-style CSV text into row objects without silently filling missing values. */
 export function parseCsv(text) {
   if (typeof text !== "string" || text.trim().length === 0) {
     throw new ConstraintViolationError("CSV content is empty.");
@@ -50,6 +62,7 @@ export function parseCsv(text) {
   let row = [];
   let field = "";
   let inQuotes = false;
+  let justClosedQuote = false;
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -60,6 +73,7 @@ export function parseCsv(text) {
           i++;
         } else {
           inQuotes = false;
+          justClosedQuote = true;
         }
       } else {
         field += ch;
@@ -67,7 +81,34 @@ export function parseCsv(text) {
       continue;
     }
 
+    if (justClosedQuote) {
+      if (ch === ",") {
+        row.push(field);
+        field = "";
+        justClosedQuote = false;
+      } else if (ch === "\r") {
+        if (text[i + 1] === "\n") i++;
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = "";
+        justClosedQuote = false;
+      } else if (ch === "\n") {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = "";
+        justClosedQuote = false;
+      } else {
+        throw new ConstraintViolationError("Unexpected characters after closing quote in CSV field.");
+      }
+      continue;
+    }
+
     if (ch === '"') {
+      if (field.length > 0) {
+        throw new ConstraintViolationError("Unexpected quote inside unquoted CSV field.");
+      }
       inQuotes = true;
     } else if (ch === ",") {
       row.push(field);
@@ -91,7 +132,7 @@ export function parseCsv(text) {
   if (inQuotes) {
     throw new ConstraintViolationError("Unterminated quoted field in CSV.");
   }
-  if (field.length > 0 || row.length > 0) {
+  if (justClosedQuote || field.length > 0 || row.length > 0) {
     row.push(field);
     rows.push(row);
   }
@@ -101,7 +142,18 @@ export function parseCsv(text) {
   }
 
   const headers = rows[0].map((h) => h.trim());
-  const missingHeaders = REQUIRED_FIELDS.filter((f) => !headers.includes(f));
+  const seenHeaders = new Set();
+  for (const h of headers) {
+    if (FORBIDDEN_KEYS.has(h)) {
+      throw new ConstraintViolationError(`Disallowed CSV header name: '${h}'.`);
+    }
+    if (seenHeaders.has(h)) {
+      throw new ConstraintViolationError(`Duplicate CSV header: '${h}'.`);
+    }
+    seenHeaders.add(h);
+  }
+
+  const missingHeaders = REQUIRED_FIELDS.filter((f) => !seenHeaders.has(f));
   if (missingHeaders.length > 0) {
     throw new ConstraintViolationError(
       `Missing required CSV columns: ${missingHeaders.join(", ")}`,
@@ -119,7 +171,12 @@ export function parseCsv(text) {
     }
     const obj = {};
     for (let c = 0; c < headers.length; c++) {
-      obj[headers[c]] = values[c];
+      Object.defineProperty(obj, headers[c], {
+        value: values[c],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
     records.push(obj);
   }
@@ -151,10 +208,11 @@ export function validateKnowledgeBase(records) {
     }
 
     if (typeof rec.case_id === "string" && rec.case_id.trim().length > 0) {
-      if (seenCaseIds.has(rec.case_id)) {
-        errors.push(`${rowLabel}: duplicate case_id '${rec.case_id}'.`);
+      const normalizedId = rec.case_id.trim();
+      if (seenCaseIds.has(normalizedId)) {
+        errors.push(`${rowLabel}: duplicate case_id '${normalizedId}'.`);
       }
-      seenCaseIds.add(rec.case_id);
+      seenCaseIds.add(normalizedId);
     }
 
     if (
@@ -186,8 +244,17 @@ export function loadKnowledgeBase(csvPath = "practice-data.csv") {
   return records;
 }
 
+function templateKey(rec) {
+  return [
+    rec.intent.trim(),
+    rec.question.trim(),
+    rec.reference_answer.trim(),
+    rec.expected_action.trim(),
+  ].join("\0");
+}
+
 /** Reconstruct a deduplicated baseline summary from the supplied practice records. */
-export function buildBaseline(records) {
+export function buildBaseline(records, source = "practice-data.csv") {
   const check = validateKnowledgeBase(records);
   if (!check.valid) {
     throw new ConstraintViolationError(
@@ -202,12 +269,12 @@ export function buildBaseline(records) {
   for (const rec of records) {
     const action = rec.expected_action.trim();
     actionDistribution[action] = (actionDistribution[action] || 0) + 1;
-    const key = [rec.intent, rec.question, rec.reference_answer, action].join("\0");
+    const key = templateKey(rec);
     if (!groups.has(key)) {
       groups.set(key, {
-        intent: rec.intent,
-        question: rec.question,
-        reference_answer: rec.reference_answer,
+        intent: rec.intent.trim(),
+        question: rec.question.trim(),
+        reference_answer: rec.reference_answer.trim(),
         expected_action: action,
         count: 0,
         case_ids: [],
@@ -215,11 +282,11 @@ export function buildBaseline(records) {
     }
     const entry = groups.get(key);
     entry.count++;
-    entry.case_ids.push(rec.case_id);
+    entry.case_ids.push(rec.case_id.trim());
   }
 
   return {
-    source: "practice-data.csv",
+    source,
     synthetic: true,
     total_records: records.length,
     required_fields: [...REQUIRED_FIELDS],
@@ -259,11 +326,10 @@ function overlapScore(queryText, targetText) {
   for (const token of qTokens) {
     if (tTokens.has(token)) hits++;
   }
-  // F1-like Dice coefficient prevents long queries with 1 lucky keyword from matching weakly.
   return (2 * hits) / (qTokens.size + tTokens.size);
 }
 
-function buildErrorResponse(status, action, code, message, answer) {
+function buildErrorResponse(status, action, code, message, answer, limitations) {
   return {
     status,
     action,
@@ -272,13 +338,51 @@ function buildErrorResponse(status, action, code, message, answer) {
     matched_intent: null,
     confidence: 0,
     fallback_used: true,
-    limitations: [...LIMITATIONS],
+    limitations,
     error: { code, message },
   };
 }
 
+function validateOptions(options) {
+  if (options === undefined || options === null) return { maxQueryLength: MAX_QUERY_LENGTH };
+  if (typeof options !== "object" || Array.isArray(options)) {
+    return { error: "Options must be a plain object." };
+  }
+  let maxQueryLength = MAX_QUERY_LENGTH;
+  if (options.maxQueryLength !== undefined) {
+    if (!Number.isInteger(options.maxQueryLength) || options.maxQueryLength <= 0) {
+      return { error: "'options.maxQueryLength' must be a positive integer." };
+    }
+    maxQueryLength = options.maxQueryLength;
+  }
+
+  let questionThreshold = QUESTION_MATCH_THRESHOLD;
+  let intentThreshold = INTENT_MATCH_THRESHOLD;
+  if (options.threshold !== undefined) {
+    if (
+      typeof options.threshold !== "number" ||
+      !Number.isFinite(options.threshold) ||
+      options.threshold <= 0 ||
+      options.threshold > 1
+    ) {
+      return { error: "'options.threshold' must be a finite number in (0, 1]." };
+    }
+    questionThreshold = options.threshold;
+    intentThreshold = options.threshold;
+  }
+
+  const source = typeof options.source === "string" && options.source.trim() ? options.source.trim() : "practice-data.csv";
+  return { maxQueryLength, questionThreshold, intentThreshold, source };
+}
+
 /** Answer a support question strictly from validated supplied records, citing case_ids and applying fallbacks. */
 export function answerQuery(input, records, options = {}) {
+  const sourceLabel =
+    options && typeof options === "object" && typeof options.source === "string" && options.source.trim()
+      ? options.source.trim()
+      : "practice-data.csv";
+  const limitations = buildLimitations(Array.isArray(records) ? records : [], sourceLabel);
+
   const kbCheck = validateKnowledgeBase(records);
   if (!kbCheck.valid) {
     return buildErrorResponse(
@@ -286,7 +390,20 @@ export function answerQuery(input, records, options = {}) {
       "reject",
       "INVALID_KNOWLEDGE_BASE",
       kbCheck.errors.join("; "),
-      `Constraint violation: knowledge base failed validation (${kbCheck.errors[0]}).`
+      `Constraint violation: knowledge base failed validation (${kbCheck.errors[0]}).`,
+      limitations
+    );
+  }
+
+  const optCheck = validateOptions(options);
+  if (optCheck.error) {
+    return buildErrorResponse(
+      "constraint_violation",
+      "reject",
+      "INVALID_OPTIONS",
+      optCheck.error,
+      `Constraint violation: ${optCheck.error}`,
+      limitations
     );
   }
 
@@ -296,7 +413,8 @@ export function answerQuery(input, records, options = {}) {
       "reject",
       "MISSING_OR_EMPTY_INPUT",
       "Input is null or undefined.",
-      "Missing or empty input: please supply a support question."
+      "Missing or empty input: please supply a support question.",
+      limitations
     );
   }
 
@@ -310,7 +428,8 @@ export function answerQuery(input, records, options = {}) {
         "reject",
         "MISSING_OR_EMPTY_INPUT",
         "Input object is missing the 'question' field.",
-        "Missing or empty input: 'question' field is required."
+        "Missing or empty input: 'question' field is required.",
+        limitations
       );
     }
     question = input.question;
@@ -320,7 +439,8 @@ export function answerQuery(input, records, options = {}) {
       "reject",
       "INVALID_INPUT_TYPE",
       "Input must be a string or an object containing a string 'question' field.",
-      "Constraint violation: input must be a string or { question: string }."
+      "Constraint violation: input must be a string or { question: string }.",
+      limitations
     );
   }
 
@@ -330,7 +450,8 @@ export function answerQuery(input, records, options = {}) {
       "reject",
       "INVALID_QUESTION_TYPE",
       `'question' must be a string, received ${typeof question}.`,
-      "Constraint violation: 'question' must be a text string."
+      "Constraint violation: 'question' must be a text string.",
+      limitations
     );
   }
 
@@ -340,18 +461,19 @@ export function answerQuery(input, records, options = {}) {
       "reject",
       "MISSING_OR_EMPTY_INPUT",
       "Question is empty or whitespace-only.",
-      "Missing or empty input: please supply a non-empty support question."
+      "Missing or empty input: please supply a non-empty support question.",
+      limitations
     );
   }
 
-  const maxLen = options.maxQueryLength ?? MAX_QUERY_LENGTH;
-  if (question.length > maxLen) {
+  if (question.length > optCheck.maxQueryLength) {
     return buildErrorResponse(
       "constraint_violation",
       "reject",
       "QUERY_TOO_LONG",
-      `Question length ${question.length} exceeds limit of ${maxLen} characters.`,
-      `Constraint violation: question exceeds maximum allowed length of ${maxLen} characters.`
+      `Question length ${question.length} exceeds limit of ${optCheck.maxQueryLength} characters.`,
+      `Constraint violation: question exceeds maximum allowed length of ${optCheck.maxQueryLength} characters.`,
+      limitations
     );
   }
 
@@ -361,48 +483,67 @@ export function answerQuery(input, records, options = {}) {
       "reject",
       "DISALLOWED_CONTROL_CHARS",
       "Question contains disallowed control characters.",
-      "Constraint violation: question contains disallowed control characters."
+      "Constraint violation: question contains disallowed control characters.",
+      limitations
     );
   }
 
-  let bestScore = 0;
-  let bestRecord = null;
+  const templateScores = new Map();
+  let topObservedScore = 0;
 
   for (const rec of records) {
-    const score = Math.max(
-      overlapScore(question, rec.question),
-      overlapScore(question, rec.intent)
-    );
-    if (score > bestScore) {
-      bestScore = score;
-      bestRecord = rec;
+    const qScore = overlapScore(question, rec.question);
+    const iScore = overlapScore(question, rec.intent);
+    const rawBest = Math.max(qScore, iScore);
+    if (rawBest > topObservedScore) topObservedScore = rawBest;
+
+    const passes = qScore >= optCheck.questionThreshold || iScore >= optCheck.intentThreshold;
+    if (!passes) continue;
+
+    const key = templateKey(rec);
+    const prev = templateScores.get(key);
+    if (!prev || rawBest > prev.score) {
+      templateScores.set(key, { key, score: rawBest, record: rec });
     }
   }
 
-  const threshold = options.threshold ?? MATCH_THRESHOLD;
-  if (!bestRecord || bestScore < threshold) {
+  if (templateScores.size === 0) {
     return {
       status: "ok",
       action: "abstain",
       answer: "No verified answer is available in the supplied knowledge base. [Fallback: abstain | Citations: none]",
       citations: [],
       matched_intent: null,
-      confidence: Number(bestScore.toFixed(4)),
+      confidence: Number(topObservedScore.toFixed(4)),
       fallback_used: true,
-      limitations: [...LIMITATIONS],
+      limitations,
       error: null,
     };
   }
 
+  const ranked = [...templateScores.values()].sort((a, b) => b.score - a.score);
+  const best = ranked[0];
+  const tied = ranked.filter((entry) => Math.abs(entry.score - best.score) < 1e-9);
+  if (tied.length > 1) {
+    return {
+      status: "ok",
+      action: "abstain",
+      answer:
+        "Ambiguous query matched multiple knowledge-base templates equally; abstaining rather than guessing. [Fallback: abstain | Citations: none]",
+      citations: [],
+      matched_intent: null,
+      confidence: Number(best.score.toFixed(4)),
+      fallback_used: true,
+      limitations,
+      error: null,
+    };
+  }
+
+  const bestRecord = best.record;
+  const bestKey = best.key;
   const citations = records
-    .filter(
-      (rec) =>
-        rec.intent === bestRecord.intent &&
-        rec.question === bestRecord.question &&
-        rec.reference_answer === bestRecord.reference_answer &&
-        rec.expected_action === bestRecord.expected_action
-    )
-    .map((rec) => rec.case_id);
+    .filter((rec) => templateKey(rec) === bestKey)
+    .map((rec) => rec.case_id.trim());
 
   const action = bestRecord.expected_action.trim();
   const fallbackUsed = action !== "answer";
@@ -413,12 +554,12 @@ export function answerQuery(input, records, options = {}) {
   return {
     status: "ok",
     action,
-    answer: `${bestRecord.reference_answer} ${tag}`,
+    answer: `${bestRecord.reference_answer.trim()} ${tag}`,
     citations,
-    matched_intent: bestRecord.intent,
-    confidence: Number(bestScore.toFixed(4)),
+    matched_intent: bestRecord.intent.trim(),
+    confidence: Number(best.score.toFixed(4)),
     fallback_used: fallbackUsed,
-    limitations: [...LIMITATIONS],
+    limitations,
     error: null,
   };
 }
@@ -455,13 +596,14 @@ function main() {
     }
 
     const records = loadKnowledgeBase(args.kb);
+    const sourceName = basename(args.kb);
     if (args.baseline) {
-      const baseline = buildBaseline(records);
+      const baseline = buildBaseline(records, sourceName);
       console.log(JSON.stringify(baseline, null, 2));
       process.exit(0);
     }
 
-    const result = answerQuery(args.query, records);
+    const result = answerQuery(args.query, records, { source: sourceName });
     if (args.json) {
       console.log(JSON.stringify(result, null, 2));
     } else {

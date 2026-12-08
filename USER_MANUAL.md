@@ -27,7 +27,7 @@ This manual explains how to navigate the files in this repository, run the simul
 | [scripts/run-validation.mjs](scripts/run-validation.mjs) | Runs synthetic validation cases (`T01`–`T06`) and writes CSV + text evidence |
 | [scripts/verify-docs.mjs](scripts/verify-docs.mjs) | Checks that documentation links, references, and reported counts match actual files |
 | [scripts/verify-repo.mjs](scripts/verify-repo.mjs) | Verifies git status, unmodified original files, and submission hygiene (no secrets/PII) |
-| [tests/assistant.test.mjs](tests/assistant.test.mjs) | Automated `node:test` unit and integration suite (9 tests) |
+| [tests/assistant.test.mjs](tests/assistant.test.mjs) | Automated `node:test` unit and integration suite (10 tests) |
 | [data/synthetic-validation-inputs.json](data/synthetic-validation-inputs.json) | Clearly labeled synthetic validation inputs for `T01`–`T06` |
 | [outputs/baseline.json](outputs/baseline.json) | Reconstructed baseline summary (24 records, 3 templates, action counts) |
 | [outputs/demo-output.json](outputs/demo-output.json) | Structured JSON output of the 6-interaction packaged demo |
@@ -42,7 +42,7 @@ This manual explains how to navigate the files in this repository, run the simul
 ## 2. Prerequisites
 
 - **Node.js** (tested with `v26.14.0`; uses only built-in `node:fs`, `node:path`, `node:url`, `node:test`, `node:assert/strict` — no `npm install` needed).
-- **Git** (optional, for repository inspection; tested with `2.51.1`).
+- **Git** (optional, for repository inspection; tested with `2.51.1`). On Windows, if your shell reports `detected dubious ownership`, run `git config --global --add safe.directory "<repo-path>"` (using forward slashes) or pass `git -c safe.directory="<repo-path>" status`.
 
 Run all commands from the repository root (`Task4/`).
 
@@ -108,11 +108,12 @@ Every call to `answerQuery` (or `--query --json`) returns:
 - **`answer`**: Grounded response text with inline citation or fallback tag.
 - **`citations`**: Array of matching `case_id` values from [practice-data.csv](practice-data.csv) (empty `[]` when abstaining out-of-KB or rejecting invalid input).
 - **`matched_intent`**: Matched `intent` string or `null`.
-- **`confidence`**: Match score from `0` to `1` (`1` = exact normalized match; threshold = `0.5`).
+- **`confidence`**: Match score from `0` to `1` (`1` = exact normalized match; default thresholds: `0.55` for `question`, `0.67` for `intent`).
 - **`fallback_used`**: `true` when routing to support, abstaining, or rejecting input; `false` only for direct grounded answers.
 - **`limitations`**: Explicit runtime limitations attached to every response.
-- **`error`**: `null` on `status: "ok"`, or `{ code, message }` when rejected (`MISSING_OR_EMPTY_INPUT`, `QUERY_TOO_LONG`, `DISALLOWED_CONTROL_CHARS`, `INVALID_INPUT_TYPE`, `INVALID_QUESTION_TYPE`, `INVALID_KNOWLEDGE_BASE`).
+- **`error`**: `null` on `status: "ok"`, or `{ code, message }` when rejected (`MISSING_OR_EMPTY_INPUT`, `QUERY_TOO_LONG`, `DISALLOWED_CONTROL_CHARS`, `INVALID_INPUT_TYPE`, `INVALID_QUESTION_TYPE`, `INVALID_OPTIONS`, `INVALID_KNOWLEDGE_BASE`).
 
 ### Input & Schema Constraints
 1. Queries must be non-empty strings (`<= 500` characters, no ASCII control characters).
 2. Knowledge-base CSV files must contain all 5 fields from [data-dictionary.csv](data-dictionary.csv) with no blank values and only allowed actions (`answer`, `route to support`, `abstain`). Missing values trigger an explicit error rather than silent substitution.
+

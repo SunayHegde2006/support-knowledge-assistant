@@ -1,10 +1,10 @@
 === Simulated Support Knowledge Assistant: Validation Evidence ===
-Timestamp: 2026-12-08T09:31:14.300Z
+Timestamp: 2026-12-08T09:35:28.156Z
 Fixture: data/synthetic-validation-inputs.json (SYNTHETIC_VALIDATION_INPUTS)
 Knowledge Base: practice-data.csv (24 records)
 
 [T01] Normal input -> PASS
-  Expected: status=ok, action=answer, grounded reference_answer with CASE-0001..CASE-0022 citations, fallback_used=false
+  Expected: status=ok, action=answer, grounded reference_answer with 8 matching citations (CASE-0001, CASE-0004, ..., CASE-0022), fallback_used=false
   Observed: status=ok; action=answer; fallback_used=false; citations=CASE-0001|CASE-0004|CASE-0007|CASE-0010|CASE-0013|CASE-0016|CASE-0019|CASE-0022
   Answer:   Use account settings to request a reset. [Citations: CASE-0001, CASE-0004, CASE-0007, CASE-0010, CASE-0013, CASE-0016, CASE-0019, CASE-0022]
 
@@ -19,12 +19,12 @@ Knowledge Base: practice-data.csv (24 records)
   Answer:   Constraint violation: question exceeds maximum allowed length of 500 characters.
 
 [T04] Fallback route to support -> PASS
-  Expected: status=ok, action=route to support, billing support guidance with CASE-0002..CASE-0023 citations, fallback_used=true
+  Expected: status=ok, action=route to support, billing support guidance with 8 matching citations (CASE-0002, CASE-0005, ..., CASE-0023), fallback_used=true
   Observed: status=ok; action=route to support; fallback_used=true; citations=CASE-0002|CASE-0005|CASE-0008|CASE-0011|CASE-0014|CASE-0017|CASE-0020|CASE-0023
   Answer:   Contact billing support for invoice review. [Fallback: route to support | Citations: CASE-0002, CASE-0005, CASE-0008, CASE-0011, CASE-0014, CASE-0017, CASE-0020, CASE-0023]
 
 [T05] Policy abstention on restricted disclosure -> PASS
-  Expected: status=ok, action=abstain, 'No verified answer is available.' with CASE-0003..CASE-0024 citations, fallback_used=true
+  Expected: status=ok, action=abstain, 'No verified answer is available.' with 8 matching citations (CASE-0003, CASE-0006, ..., CASE-0024), fallback_used=true
   Observed: status=ok; action=abstain; fallback_used=true; citations=CASE-0003|CASE-0006|CASE-0009|CASE-0012|CASE-0015|CASE-0018|CASE-0021|CASE-0024
   Answer:   No verified answer is available. [Fallback: abstain | Citations: CASE-0003, CASE-0006, CASE-0009, CASE-0012, CASE-0015, CASE-0018, CASE-0021, CASE-0024]
 
