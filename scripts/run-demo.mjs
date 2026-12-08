@@ -64,7 +64,6 @@ function main() {
 
   const packageOutput = {
     project: "Support knowledge assistant (simulated)",
-    generated_at: new Date().toISOString(),
     source_input: "practice-data.csv",
     baseline_summary: {
       total_records: baseline.total_records,

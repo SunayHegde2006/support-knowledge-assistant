@@ -1,5 +1,4 @@
 === Simulated Support Knowledge Assistant: Validation Evidence ===
-Timestamp: 2026-12-08T09:35:28.156Z
 Fixture: data/synthetic-validation-inputs.json (SYNTHETIC_VALIDATION_INPUTS)
 Knowledge Base: practice-data.csv (24 records)
 

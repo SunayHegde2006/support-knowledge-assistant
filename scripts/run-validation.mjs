@@ -114,7 +114,6 @@ function main() {
 
   const evidenceLines = [
     "=== Simulated Support Knowledge Assistant: Validation Evidence ===",
-    `Timestamp: ${new Date().toISOString()}`,
     `Fixture: data/synthetic-validation-inputs.json (${fixture.dataset_label})`,
     `Knowledge Base: practice-data.csv (${records.length} records)`,
     "",

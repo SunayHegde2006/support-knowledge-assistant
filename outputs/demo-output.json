@@ -1,6 +1,5 @@
 {
   "project": "Support knowledge assistant (simulated)",
-  "generated_at": "2026-12-08T09:35:28.111Z",
   "source_input": "practice-data.csv",
   "baseline_summary": {
     "total_records": 24,
